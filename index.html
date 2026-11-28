@@ -1,0 +1,1214 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101828">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>SwitchBot Multi Remote</title>
+
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f2f4f7;
+      --panel: #ffffff;
+      --text: #101828;
+      --subtext: #667085;
+      --border: #d0d5dd;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --success: #15803d;
+      --warning: #b45309;
+      --muted: #475467;
+      --shadow: 0 8px 28px rgba(16, 24, 40, 0.10);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1220;
+        --panel: #111827;
+        --text: #f9fafb;
+        --subtext: #98a2b3;
+        --border: #344054;
+        --primary: #3b82f6;
+        --primary-hover: #60a5fa;
+        --danger: #ef4444;
+        --danger-hover: #f87171;
+        --success: #4ade80;
+        --warning: #fbbf24;
+        --muted: #cbd5e1;
+        --shadow: 0 8px 28px rgba(0, 0, 0, 0.30);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    main {
+      width: min(760px, 100%);
+      margin: 0 auto;
+      padding: max(24px, env(safe-area-inset-top)) 16px max(36px, env(safe-area-inset-bottom));
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 8vw, 42px);
+      letter-spacing: -0.04em;
+    }
+
+    .lead {
+      margin: 8px 0 22px;
+      color: var(--subtext);
+      line-height: 1.6;
+    }
+
+    .panel {
+      margin-top: 16px;
+      padding: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    button {
+      min-height: 48px;
+      padding: 11px 16px;
+      border: 0;
+      border-radius: 13px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .primary {
+      color: #fff;
+      background: var(--primary);
+    }
+
+    .primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .secondary {
+      color: var(--text);
+      background: transparent;
+      border: 1px solid var(--border);
+    }
+
+    .danger {
+      color: #fff;
+      background: var(--danger);
+    }
+
+    .danger:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+
+    #pressAllButton {
+      width: 100%;
+      min-height: 78px;
+      font-size: 22px;
+      border-radius: 18px;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    @media (min-width: 620px) {
+      .toolbar {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-title h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .count {
+      color: var(--subtext);
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    #deviceList {
+      display: grid;
+      gap: 12px;
+    }
+
+    .device-card {
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--panel) 94%, var(--bg));
+    }
+
+    .device-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .device-label {
+      margin: 0;
+      font-size: 18px;
+      overflow-wrap: anywhere;
+    }
+
+    .device-name,
+    .device-id {
+      margin-top: 4px;
+      color: var(--subtext);
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .badge {
+      flex: 0 0 auto;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--muted) 13%, transparent);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge.connected,
+    .badge.success {
+      color: var(--success);
+      background: color-mix(in srgb, var(--success) 14%, transparent);
+    }
+
+    .badge.error {
+      color: var(--danger);
+      background: color-mix(in srgb, var(--danger) 14%, transparent);
+    }
+
+    .badge.working {
+      color: var(--warning);
+      background: color-mix(in srgb, var(--warning) 14%, transparent);
+    }
+
+    .device-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    @media (min-width: 520px) {
+      .device-actions {
+        grid-template-columns: 1.3fr 1fr 1fr 1fr;
+      }
+    }
+
+    .device-actions button {
+      min-height: 42px;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+
+    .empty {
+      padding: 28px 16px;
+      color: var(--subtext);
+      text-align: center;
+      line-height: 1.6;
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+    }
+
+    #globalStatus {
+      min-height: 24px;
+      margin-top: 14px;
+      color: var(--subtext);
+      line-height: 1.5;
+    }
+
+    #globalStatus.success {
+      color: var(--success);
+    }
+
+    #globalStatus.error {
+      color: var(--danger);
+    }
+
+    #globalStatus.working {
+      color: var(--warning);
+    }
+
+    details {
+      margin-top: 16px;
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--subtext);
+      font-weight: 700;
+    }
+
+    #log {
+      max-height: 240px;
+      overflow: auto;
+      margin: 10px 0 0;
+      padding: 12px;
+      color: #d1d5db;
+      background: #111827;
+      border-radius: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .note {
+      margin-top: 16px;
+      color: var(--subtext);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <h1>SwitchBot Remote</h1>
+    <p class="lead">
+      初回だけ「デバイス追加」から各SwitchBotを選びます。以後は保存済み機器を自動で再取得し、選択画面なしで操作します。
+    </p>
+
+    <section class="panel">
+      <button id="pressAllButton" class="primary" disabled>
+        すべてのSwitchBotを押す
+      </button>
+
+      <div class="toolbar">
+        <button id="addButton" class="secondary">＋ デバイス追加</button>
+        <button id="connectAllButton" class="secondary" disabled>すべて接続</button>
+        <button id="disconnectAllButton" class="secondary" disabled>すべて切断</button>
+        <button id="refreshButton" class="secondary">一覧を更新</button>
+      </div>
+
+      <div id="globalStatus" aria-live="polite">初期化しています…</div>
+    </section>
+
+    <section class="panel">
+      <div class="section-title">
+        <h2>保存済みデバイス</h2>
+        <span id="deviceCount" class="count">0台</span>
+      </div>
+
+      <div id="deviceList"></div>
+    </section>
+
+    <section class="panel">
+      <details>
+        <summary>通信ログ</summary>
+        <pre id="log"></pre>
+      </details>
+
+      <p class="note">
+        保存情報とBluetooth許可は、このHTTPSサイトのオリジンとBluefy内に保存されます。
+        ホスト名・ポート・プロトコルが変わった場合や、Bluefyのサイトデータを消した場合は再登録が必要です。<br>
+        Bluefyの設定で <strong>Enable BLE Advertisements</strong> をオンにしてください。タスクキル後はBLE広告を再検出してから接続します。<br>
+        URL末尾に <code>?press=all</code> を付けると、ページ読み込み後に保存済みの全Botを自動で押します。<br>
+        操作後は自動的にBLE接続を切断し、次回操作時に新しく接続します。
+      </p>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const SERVICE_UUID = "cba20d00-224d-11e6-9fb8-0002a5d5c51b";
+    const WRITE_CHARACTERISTIC_UUID = "cba20002-224d-11e6-9fb8-0002a5d5c51b";
+    const PRESS_COMMAND = new Uint8Array([0x57, 0x01, 0x01]);
+    const STORAGE_KEY = "switchbot-multi-remote.devices.v1";
+    const CONNECTION_TIMEOUT_MS = 12000;
+    const RECONNECT_ATTEMPTS = 3;
+    const GATT_SESSION_MAX_AGE_MS = 30000;
+    const DISCONNECT_AFTER_WRITE_MS = 500;
+    const ADVERTISEMENT_WAIT_MS = 5000;
+
+    const pressAllButton = document.getElementById("pressAllButton");
+    const addButton = document.getElementById("addButton");
+    const connectAllButton = document.getElementById("connectAllButton");
+    const disconnectAllButton = document.getElementById("disconnectAllButton");
+    const refreshButton = document.getElementById("refreshButton");
+    const globalStatus = document.getElementById("globalStatus");
+    const deviceList = document.getElementById("deviceList");
+    const deviceCount = document.getElementById("deviceCount");
+    const logElement = document.getElementById("log");
+
+    let savedRecords = loadRecords();
+    const deviceObjects = new Map();
+    const characteristicCache = new Map();
+    const connectionPromises = new Map();
+    const connectionOpenedAt = new Map();
+    const deviceStates = new Map();
+    const disconnectListenerDevices = new WeakSet();
+    let isBusy = false;
+
+    function loadRecords() {
+      try {
+        const value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+        if (!Array.isArray(value)) return [];
+
+        return value.filter(item =>
+          item &&
+          typeof item.id === "string" &&
+          typeof item.label === "string"
+        );
+      } catch (error) {
+        console.error(error);
+        return [];
+      }
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecords));
+    }
+
+    function timeText() {
+      return new Intl.DateTimeFormat("ja-JP", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      }).format(new Date());
+    }
+
+    function log(message) {
+      logElement.textContent += `[${timeText()}] ${message}\n`;
+      logElement.scrollTop = logElement.scrollHeight;
+      console.log(message);
+    }
+
+    function errorMessage(error) {
+      if (error instanceof Error) return `${error.name}: ${error.message}`;
+      return String(error);
+    }
+
+    function setGlobalStatus(message, type = "") {
+      globalStatus.textContent = message;
+      globalStatus.className = type;
+      log(message);
+    }
+
+    function setDeviceState(id, text, type = "") {
+      deviceStates.set(id, { text, type });
+      renderDevices();
+    }
+
+    function setBusy(value) {
+      isBusy = value;
+      updateButtons();
+    }
+
+    function shouldAutoPressAll() {
+      const params = new URLSearchParams(window.location.search);
+      return (params.get("press") || "").toLowerCase() === "all";
+    }
+
+    function updateButtons() {
+      const hasDevices = savedRecords.length > 0;
+      pressAllButton.disabled = isBusy || !hasDevices;
+      addButton.disabled = isBusy;
+      connectAllButton.disabled = isBusy || !hasDevices;
+      disconnectAllButton.disabled = isBusy || !hasDevices;
+      refreshButton.disabled = isBusy;
+    }
+
+    function defaultLabel(device) {
+      const base = device.name?.trim() || "SwitchBot";
+      let index = 1;
+      let candidate = base;
+
+      while (savedRecords.some(record => record.label === candidate && record.id !== device.id)) {
+        index += 1;
+        candidate = `${base} ${index}`;
+      }
+
+      return candidate;
+    }
+
+    function renderDevices() {
+      deviceList.replaceChildren();
+      deviceCount.textContent = `${savedRecords.length}台`;
+
+      if (savedRecords.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "まだ登録されていません。「デバイス追加」を押してSwitchBotを選んでください。";
+        deviceList.append(empty);
+        updateButtons();
+        return;
+      }
+
+      for (const record of savedRecords) {
+        const device = deviceObjects.get(record.id);
+        const state = deviceStates.get(record.id) ?? {
+          text: device ? "保存済み・未接続" : "保存済み・権限確認待ち",
+          type: ""
+        };
+
+        const card = document.createElement("article");
+        card.className = "device-card";
+
+        const header = document.createElement("div");
+        header.className = "device-header";
+
+        const info = document.createElement("div");
+
+        const title = document.createElement("h3");
+        title.className = "device-label";
+        title.textContent = record.label;
+
+        const name = document.createElement("div");
+        name.className = "device-name";
+        name.textContent = `Bluetooth名: ${record.name || device?.name || "名前なし"}`;
+
+        const id = document.createElement("div");
+        id.className = "device-id";
+        id.textContent = `ID: ${record.id}`;
+
+        info.append(title, name, id);
+
+        const badge = document.createElement("span");
+        badge.className = `badge ${state.type}`.trim();
+        badge.textContent = state.text;
+
+        header.append(info, badge);
+
+        const actions = document.createElement("div");
+        actions.className = "device-actions";
+
+        const pressButton = document.createElement("button");
+        pressButton.className = "primary";
+        pressButton.textContent = "このBotを押す";
+        pressButton.disabled = isBusy;
+        pressButton.addEventListener("click", () => pressOne(record.id));
+
+        const connectButton = document.createElement("button");
+        connectButton.className = "secondary";
+        connectButton.textContent = "接続";
+        connectButton.disabled = isBusy;
+        connectButton.addEventListener("click", () => connectOne(record.id));
+
+        const renameButton = document.createElement("button");
+        renameButton.className = "secondary";
+        renameButton.textContent = "名前変更";
+        renameButton.disabled = isBusy;
+        renameButton.addEventListener("click", () => renameRecord(record.id));
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "danger";
+        deleteButton.textContent = "削除";
+        deleteButton.disabled = isBusy;
+        deleteButton.addEventListener("click", () => deleteRecord(record.id));
+
+        actions.append(pressButton, connectButton, renameButton, deleteButton);
+        card.append(header, actions);
+        deviceList.append(card);
+      }
+
+      updateButtons();
+    }
+
+    function sleep(milliseconds) {
+      return new Promise(resolve => setTimeout(resolve, milliseconds));
+    }
+
+    function clearRuntimeConnection(id) {
+      characteristicCache.delete(id);
+      connectionPromises.delete(id);
+      connectionOpenedAt.delete(id);
+    }
+
+    function safeDisconnect(device) {
+      if (!device?.gatt) return;
+
+      try {
+        // connect() が途中で固まっている場合も disconnect() で中断します。
+        device.gatt.disconnect();
+      } catch (error) {
+        log(`${displayName(device.id)} の切断処理: ${errorMessage(error)}`);
+      }
+
+      clearRuntimeConnection(device.id);
+    }
+
+    async function disconnectAfterOperation(device) {
+      await sleep(DISCONNECT_AFTER_WRITE_MS);
+      safeDisconnect(device);
+      setDeviceState(device.id, "待機中", "");
+    }
+
+    async function waitForAdvertisement(device, timeoutMs = ADVERTISEMENT_WAIT_MS) {
+      if (!device || typeof device.watchAdvertisements !== "function") {
+        log(`${displayName(device?.id || "")}: watchAdvertisements() 非対応のため、そのまま接続を試します。`);
+        return false;
+      }
+
+      return new Promise(async resolve => {
+        let finished = false;
+        const controller = new AbortController();
+
+        const finish = (detected, message = "") => {
+          if (finished) return;
+          finished = true;
+
+          clearTimeout(timer);
+          device.removeEventListener("advertisementreceived", onAdvertisement);
+
+          try {
+            controller.abort();
+          } catch (_) {
+            // 無視
+          }
+
+          if (message) log(message);
+          resolve(detected);
+        };
+
+        const onAdvertisement = event => {
+          const rssiText =
+            typeof event.rssi === "number" ? ` RSSI=${event.rssi}dBm` : "";
+
+          finish(
+            true,
+            `${displayName(device.id)} のBLE広告を再検出しました。${rssiText}`
+          );
+        };
+
+        const timer = setTimeout(() => {
+          finish(
+            false,
+            `${displayName(device.id)} のBLE広告待機がタイムアウトしました。そのまま接続を試します。`
+          );
+        }, timeoutMs);
+
+        device.addEventListener("advertisementreceived", onAdvertisement);
+
+        try {
+          await device.watchAdvertisements({ signal: controller.signal });
+          log(`${displayName(device.id)} のBLE広告スキャンを開始しました。`);
+        } catch (error) {
+          if (finished || error?.name === "AbortError") return;
+
+          finish(
+            false,
+            `${displayName(device.id)} のBLE広告スキャンを開始できませんでした: ${errorMessage(error)}`
+          );
+        }
+      });
+    }
+
+    function withTimeout(promise, milliseconds, message) {
+      let timer;
+
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), milliseconds);
+      });
+
+      return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+    }
+
+    async function refreshPermittedDevices({ quiet = false } = {}) {
+      if (!navigator.bluetooth) {
+        throw new Error("このブラウザはWeb Bluetoothに対応していません。Bluefyで開いてください。");
+      }
+
+      if (typeof navigator.bluetooth.getDevices !== "function") {
+        throw new Error("このBluefyは Bluetooth.getDevices() に対応していません。Bluefyを最新版へ更新してください。");
+      }
+
+      const devices = await navigator.bluetooth.getDevices();
+
+      // getDevices() が返すオブジェクトは、以前のページ内オブジェクトと
+      // 同じとは限りません。古いCharacteristicを新しいオブジェクトへ
+      // 持ち越さないよう、実行時キャッシュを破棄します。
+      for (const id of deviceObjects.keys()) {
+        clearRuntimeConnection(id);
+      }
+      deviceObjects.clear();
+
+      for (const device of devices) {
+        deviceObjects.set(device.id, device);
+        installDisconnectListener(device);
+      }
+
+      for (const record of savedRecords) {
+        const device = deviceObjects.get(record.id);
+
+        if (!device) {
+          characteristicCache.delete(record.id);
+          deviceStates.set(record.id, {
+            text: "権限なし・再追加してください",
+            type: "error"
+          });
+        } else if (device.gatt?.connected) {
+          deviceStates.set(record.id, {
+            text: "接続済み",
+            type: "connected"
+          });
+        } else {
+          deviceStates.set(record.id, {
+            text: "保存済み・未接続",
+            type: ""
+          });
+        }
+      }
+
+      renderDevices();
+
+      if (!quiet) {
+        setGlobalStatus(`許可済みBluetooth機器を更新しました（${devices.length}件）。`, "success");
+      }
+
+      return devices;
+    }
+
+    function installDisconnectListener(device) {
+      // 同じIDでもgetDevices()後は別のBluetoothDeviceオブジェクトに
+      // なる場合があるため、IDではなくオブジェクト単位で登録します。
+      if (disconnectListenerDevices.has(device)) return;
+
+      device.addEventListener("gattserverdisconnected", () => {
+        clearRuntimeConnection(device.id);
+        setDeviceState(device.id, "切断", "");
+        log(`${displayName(device.id)} が切断されました。`);
+      });
+
+      disconnectListenerDevices.add(device);
+    }
+
+    function displayName(id) {
+      const record = savedRecords.find(item => item.id === id);
+      return record?.label || deviceObjects.get(id)?.name || id;
+    }
+
+    async function requestAndAddDevice() {
+      if (!navigator.bluetooth) {
+        setGlobalStatus("このブラウザはWeb Bluetoothに対応していません。Bluefyで開いてください。", "error");
+        return;
+      }
+
+      setBusy(true);
+
+      try {
+        setGlobalStatus("Bluetooth機器を選択してください。SwitchBotは WoHand と表示されることがあります。", "working");
+
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [
+            { name: "WoHand" }
+          ],
+          optionalServices: [SERVICE_UUID]
+        });
+
+        deviceObjects.set(device.id, device);
+        installDisconnectListener(device);
+
+        const existing = savedRecords.find(record => record.id === device.id);
+        const { characteristic } = await ensureConnected(device);
+
+        if (!characteristic) {
+          throw new Error("SwitchBotの書き込みCharacteristicを取得できませんでした。");
+        }
+
+        if (existing) {
+          existing.name = device.name || existing.name;
+          saveRecords();
+          setDeviceState(device.id, "接続済み", "connected");
+          setGlobalStatus(`${existing.label} はすでに登録済みです。接続を更新しました。`, "success");
+          void disconnectAfterOperation(device);
+          return;
+        }
+
+        const suggested = defaultLabel(device);
+        const entered = window.prompt("このSwitchBotの表示名を入力してください。", suggested);
+        const label = entered?.trim() || suggested;
+
+        savedRecords.push({
+          id: device.id,
+          label,
+          name: device.name || "名前なし"
+        });
+
+        saveRecords();
+        setDeviceState(device.id, "接続済み", "connected");
+        setGlobalStatus(`${label} を保存しました。`, "success");
+        void disconnectAfterOperation(device);
+      } catch (error) {
+        if (error?.name === "NotFoundError") {
+          setGlobalStatus("デバイス選択をキャンセルしました。", "");
+        } else {
+          setGlobalStatus(`追加できませんでした: ${errorMessage(error)}`, "error");
+        }
+      } finally {
+        setBusy(false);
+        renderDevices();
+      }
+    }
+
+    async function getSavedDevice(id) {
+      let device = deviceObjects.get(id);
+      if (device) return device;
+
+      await refreshPermittedDevices({ quiet: true });
+      device = deviceObjects.get(id);
+
+      if (!device) {
+        throw new Error("保存済みのBluetooth許可がありません。「デバイス追加」から同じ機器を選び直してください。");
+      }
+
+      return device;
+    }
+
+    async function ensureConnected(initialDevice) {
+      const id = initialDevice.id;
+      const cached = characteristicCache.get(id);
+      const openedAt = connectionOpenedAt.get(id) ?? 0;
+      const cacheIsFresh = Date.now() - openedAt < GATT_SESSION_MAX_AGE_MS;
+
+      if (cached && initialDevice.gatt?.connected && cacheIsFresh) {
+        return { device: initialDevice, characteristic: cached };
+      }
+
+      if (connectionPromises.has(id)) {
+        return connectionPromises.get(id);
+      }
+
+      const connectionPromise = (async () => {
+        let device = initialDevice;
+        let lastError = null;
+
+        for (let attempt = 1; attempt <= RECONNECT_ATTEMPTS; attempt += 1) {
+          try {
+            if (!device.gatt) {
+              throw new Error("この機器にはGATT接続情報がありません。");
+            }
+
+            // 長時間残ったgatt.connectedやCharacteristicを信用せず、
+            // 古いセッションは一度明示的に切断して作り直します。
+            safeDisconnect(device);
+            await sleep(attempt === 1 ? 150 : 400 * attempt);
+
+            setDeviceState(id, `再検出中… (${attempt}/${RECONNECT_ATTEMPTS})`, "working");
+
+            // Bluefyをタスクキルした後は、getDevices()で許可済みIDを
+            // 復元できても、CoreBluetooth側の周辺機器参照がまだ再発見
+            // されていない場合があります。広告を一度受信させてから
+            // GATT接続を開始します。
+            await waitForAdvertisement(device);
+
+            await sleep(100);
+            setDeviceState(id, `接続中… (${attempt}/${RECONNECT_ATTEMPTS})`, "working");
+            log(`${displayName(id)} に接続しています（${attempt}回目）。`);
+
+            const server = await withTimeout(
+              device.gatt.connect(),
+              CONNECTION_TIMEOUT_MS,
+              "Bluetooth接続がタイムアウトしました。"
+            );
+
+            const service = await withTimeout(
+              server.getPrimaryService(SERVICE_UUID),
+              CONNECTION_TIMEOUT_MS,
+              "SwitchBotサービスの取得がタイムアウトしました。"
+            );
+
+            const characteristic = await withTimeout(
+              service.getCharacteristic(WRITE_CHARACTERISTIC_UUID),
+              CONNECTION_TIMEOUT_MS,
+              "書き込みCharacteristicの取得がタイムアウトしました。"
+            );
+
+            characteristicCache.set(id, characteristic);
+            connectionOpenedAt.set(id, Date.now());
+            deviceObjects.set(id, device);
+            installDisconnectListener(device);
+            setDeviceState(id, "接続済み", "connected");
+            log(`${displayName(id)} に接続しました。`);
+            return { device, characteristic };
+          } catch (error) {
+            lastError = error;
+            clearRuntimeConnection(id);
+            safeDisconnect(device);
+            log(`${displayName(id)} の接続 ${attempt}回目が失敗: ${errorMessage(error)}`);
+
+            if (attempt < RECONNECT_ATTEMPTS) {
+              // Bluefy/iOS側の古いBluetoothDevice参照を避けるため、
+              // 許可済み一覧からオブジェクトを取り直します。
+              try {
+                const permitted = await navigator.bluetooth.getDevices();
+                const refreshed = permitted.find(item => item.id === id);
+                if (refreshed) {
+                  device = refreshed;
+                  deviceObjects.set(id, refreshed);
+                  installDisconnectListener(refreshed);
+                }
+              } catch (refreshError) {
+                log(`許可済み機器の再取得に失敗: ${errorMessage(refreshError)}`);
+              }
+
+              await sleep(600 * (2 ** (attempt - 1)));
+            }
+          }
+        }
+
+        setDeviceState(id, "接続失敗", "error");
+        throw lastError ?? new Error("Bluetooth接続に失敗しました。");
+      })();
+
+      connectionPromises.set(id, connectionPromise);
+
+      try {
+        return await connectionPromise;
+      } finally {
+        connectionPromises.delete(id);
+      }
+    }
+
+    async function writePressCommand(characteristic) {
+      const command = new Uint8Array(PRESS_COMMAND);
+
+      if (typeof characteristic.writeValueWithResponse === "function") {
+        await characteristic.writeValueWithResponse(command);
+      } else if (typeof characteristic.writeValue === "function") {
+        await characteristic.writeValue(command);
+      } else {
+        throw new Error("このブラウザはCharacteristicへの書き込みに対応していません。");
+      }
+    }
+
+    async function connectOne(id) {
+      setBusy(true);
+
+      try {
+        const device = await getSavedDevice(id);
+        await ensureConnected(device);
+        setGlobalStatus(`${displayName(id)} に接続しました。`, "success");
+      } catch (error) {
+        setGlobalStatus(`${displayName(id)} の接続に失敗しました: ${errorMessage(error)}`, "error");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function connectAll() {
+      setBusy(true);
+      let succeeded = 0;
+      let failed = 0;
+
+      try {
+        setGlobalStatus("保存済みSwitchBotへ順番に接続しています…", "working");
+
+        // iOSのBLE接続を安定させるため、接続処理は順番に行います。
+        for (const record of savedRecords) {
+          try {
+            const device = await getSavedDevice(record.id);
+            await ensureConnected(device);
+            succeeded += 1;
+          } catch (error) {
+            failed += 1;
+            setDeviceState(record.id, "接続失敗", "error");
+            log(`${record.label} の接続失敗: ${errorMessage(error)}`);
+          }
+        }
+
+        const type = failed === 0 ? "success" : "error";
+        setGlobalStatus(`接続完了: 成功 ${succeeded}台 / 失敗 ${failed}台`, type);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function pressOne(id) {
+      setBusy(true);
+
+      try {
+        const savedDevice = await getSavedDevice(id);
+        const { device, characteristic } = await ensureConnected(savedDevice);
+        setDeviceState(id, "送信中…", "working");
+        await writePressCommand(characteristic);
+        setDeviceState(id, "押下成功", "success");
+        setGlobalStatus(`${displayName(id)} に 57 01 01 を送信しました。`, "success");
+        void disconnectAfterOperation(device);
+      } catch (error) {
+        clearRuntimeConnection(id);
+        setDeviceState(id, "押下失敗", "error");
+        setGlobalStatus(`${displayName(id)} の操作に失敗しました: ${errorMessage(error)}`, "error");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function pressAll() {
+      if (savedRecords.length === 0) return;
+
+      setBusy(true);
+      const ready = [];
+      const connectFailures = [];
+
+      try {
+        setGlobalStatus("全SwitchBotへ接続しています…", "working");
+
+        // 先に全台を接続しておき、その後の書き込みだけを並行実行します。
+        for (const record of savedRecords) {
+          try {
+            const savedDevice = await getSavedDevice(record.id);
+            const { device, characteristic } = await ensureConnected(savedDevice);
+            ready.push({ record, device, characteristic });
+          } catch (error) {
+            connectFailures.push({ record, error });
+            setDeviceState(record.id, "接続失敗", "error");
+            log(`${record.label} の接続失敗: ${errorMessage(error)}`);
+          }
+        }
+
+        if (ready.length === 0) {
+          throw new Error("接続できたSwitchBotがありませんでした。");
+        }
+
+        setGlobalStatus(`${ready.length}台へ同時にコマンドを送信しています…`, "working");
+
+        for (const { record } of ready) {
+          setDeviceState(record.id, "送信中…", "working");
+        }
+
+        const writeResults = await Promise.allSettled(
+          ready.map(({ characteristic }) => writePressCommand(characteristic))
+        );
+
+        let writeSucceeded = 0;
+        let writeFailed = 0;
+
+        writeResults.forEach((result, index) => {
+          const { record, device } = ready[index];
+
+          if (result.status === "fulfilled") {
+            writeSucceeded += 1;
+            setDeviceState(record.id, "押下成功", "success");
+            log(`${record.label} に 57 01 01 を送信しました。`);
+          } else {
+            writeFailed += 1;
+            clearRuntimeConnection(record.id);
+            setDeviceState(record.id, "押下失敗", "error");
+            log(`${record.label} の送信失敗: ${errorMessage(result.reason)}`);
+          }
+
+          // SwitchBotは常時接続する必要がないため、送信後に切断して
+          // iOS/Bluefyへ古いGATTセッションを残しません。
+          void disconnectAfterOperation(device);
+        });
+
+        const totalFailed = connectFailures.length + writeFailed;
+        const type = totalFailed === 0 ? "success" : "error";
+
+        setGlobalStatus(
+          `全体操作完了: 成功 ${writeSucceeded}台 / 失敗 ${totalFailed}台`,
+          type
+        );
+      } catch (error) {
+        setGlobalStatus(`全体操作に失敗しました: ${errorMessage(error)}`, "error");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function disconnectAll({ quiet = false } = {}) {
+      for (const record of savedRecords) {
+        const device = deviceObjects.get(record.id);
+        safeDisconnect(device);
+        deviceStates.set(record.id, { text: "切断", type: "" });
+      }
+
+      renderDevices();
+      if (!quiet) {
+        setGlobalStatus("すべてのBluetooth接続を切断しました。", "success");
+      }
+    }
+
+    function renameRecord(id) {
+      const record = savedRecords.find(item => item.id === id);
+      if (!record) return;
+
+      const entered = window.prompt("新しい表示名を入力してください。", record.label);
+      if (entered === null) return;
+
+      const value = entered.trim();
+      if (!value) {
+        setGlobalStatus("表示名は空にできません。", "error");
+        return;
+      }
+
+      record.label = value;
+      saveRecords();
+      renderDevices();
+      setGlobalStatus(`表示名を「${value}」に変更しました。`, "success");
+    }
+
+    async function deleteRecord(id) {
+      const record = savedRecords.find(item => item.id === id);
+      if (!record) return;
+
+      const confirmed = window.confirm(
+        `「${record.label}」を保存一覧から削除しますか？\n\n対応ブラウザでは、このサイトに付与されたBluetooth許可も解除します。`
+      );
+
+      if (!confirmed) return;
+
+      setBusy(true);
+
+      try {
+        const device = deviceObjects.get(id);
+
+        if (device?.gatt?.connected) {
+          device.gatt.disconnect();
+        }
+
+        clearRuntimeConnection(id);
+
+        if (device && typeof device.forget === "function") {
+          try {
+            await device.forget();
+            log(`${record.label} のBluetooth許可を解除しました。`);
+          } catch (error) {
+            log(`${record.label} のBluetooth許可解除は失敗しました: ${errorMessage(error)}`);
+          }
+        }
+
+        savedRecords = savedRecords.filter(item => item.id !== id);
+        deviceObjects.delete(id);
+        deviceStates.delete(id);
+        saveRecords();
+        setGlobalStatus(`${record.label} を削除しました。`, "success");
+      } finally {
+        setBusy(false);
+        renderDevices();
+      }
+    }
+
+    async function initialize() {
+      renderDevices();
+
+      if (!window.isSecureContext) {
+        setGlobalStatus("Web BluetoothにはHTTPSが必要です。現在のページは安全なコンテキストではありません。", "error");
+        return;
+      }
+
+      if (!navigator.bluetooth) {
+        setGlobalStatus("Web Bluetoothに対応していません。iPhoneではBluefyで開いてください。", "error");
+        return;
+      }
+
+      if (typeof navigator.bluetooth.getDevices !== "function") {
+        setGlobalStatus("Bluetooth.getDevices()が使えません。Bluefyを最新版へ更新してください。", "error");
+        return;
+      }
+
+      try {
+        await refreshPermittedDevices({ quiet: true });
+
+        const availableCount = savedRecords.filter(record => deviceObjects.has(record.id)).length;
+        setGlobalStatus(
+          savedRecords.length === 0
+            ? "「デバイス追加」からSwitchBotを登録してください。"
+            : `保存済み ${savedRecords.length}台、再取得可能 ${availableCount}台です。`,
+          availableCount === savedRecords.length ? "success" : ""
+        );
+
+        if (shouldAutoPressAll()) {
+          if (savedRecords.length === 0) {
+            setGlobalStatus(
+              "?press=all が指定されていますが、保存済みSwitchBotがありません。",
+              "error"
+            );
+            return;
+          }
+
+          setGlobalStatus(
+            "?press=all を検出しました。全SwitchBotを自動操作します…",
+            "working"
+          );
+
+          // 初期描画とBluefyのBluetooth状態復元を完了させてから実行します。
+          await new Promise(resolve => setTimeout(resolve, 250));
+          await pressAll();
+        }
+      } catch (error) {
+        setGlobalStatus(`初期化に失敗しました: ${errorMessage(error)}`, "error");
+      }
+    }
+
+    pressAllButton.addEventListener("click", pressAll);
+    addButton.addEventListener("click", requestAndAddDevice);
+    connectAllButton.addEventListener("click", connectAll);
+    disconnectAllButton.addEventListener("click", disconnectAll);
+    refreshButton.addEventListener("click", async () => {
+      setBusy(true);
+      try {
+        await refreshPermittedDevices();
+      } catch (error) {
+        setGlobalStatus(`一覧更新に失敗しました: ${errorMessage(error)}`, "error");
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    // iOSでBluefyがバックグラウンドへ移る前に接続を閉じます。
+    // ページ復帰後は保存済み許可から新しいGATTセッションを作ります。
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        disconnectAll({ quiet: true });
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      disconnectAll({ quiet: true });
+    });
+
+    window.addEventListener("pageshow", () => {
+      if (!isBusy) initialize();
+    }, { once: true });
+  </script>
+</body>
+</html>
